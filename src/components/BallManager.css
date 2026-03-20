@@ -1,0 +1,256 @@
+.manager {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.geo-error {
+  background: #1a0a0a;
+  border: 1px solid #aa2020;
+  border-radius: 4px;
+  color: #ff4444;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  padding: 8px 12px;
+  text-align: center;
+}
+
+.geo-loading {
+  color: #00aa30;
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+.balls-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ball-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  border: 1px solid #1a2a1a;
+  background: #060d06;
+  cursor: default;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.ball-card.is-placed:not(.is-collected) {
+  border-color: #3a5020;
+  background: #0a1408;
+  cursor: pointer;
+}
+
+.ball-card.is-placed:not(.is-collected):hover {
+  border-color: #5a7a30;
+  background: #0d1a0a;
+}
+
+.ball-card.is-active {
+  border-color: #cc8800 !important;
+  background: #120d00 !important;
+  box-shadow: 0 0 10px rgba(200, 130, 0, 0.3);
+}
+
+.ball-card.is-collected {
+  border-color: #1a3a1a;
+  background: #060d06;
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ball-icon {
+  flex-shrink: 0;
+}
+
+.ball-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ball-name {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  color: #00ff41;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+.is-collected .ball-name {
+  color: #2a6a2a;
+}
+
+.is-active .ball-name {
+  color: #ffaa00;
+}
+
+.ball-status {
+  font-family: 'Courier New', monospace;
+  font-size: 9px;
+  color: #2a5a2a;
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+
+.is-placed:not(.is-collected) .ball-status { color: #4a8a3a; }
+.is-active .ball-status { color: #886600; }
+.is-collected .ball-status { color: #1a4a1a; }
+
+.ball-actions {
+  flex-shrink: 0;
+}
+
+.btn {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 3px;
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-place {
+  background: linear-gradient(180deg, #d4a843, #8b6010);
+  color: #1a0e00;
+  border: 1px solid #e8c060;
+}
+
+.btn-place:hover:not(:disabled) {
+  background: linear-gradient(180deg, #e8c060, #a07020);
+}
+
+.btn-place:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.btn-clear {
+  background: #1a0808;
+  color: #ff4444;
+  border: 1px solid #4a1515;
+  padding: 5px 8px;
+}
+
+.btn-clear:hover {
+  background: #2a1010;
+  border-color: #aa2020;
+}
+
+.hint {
+  font-family: 'Courier New', monospace;
+  font-size: 9px;
+  color: #2a5a2a;
+  line-height: 1.6;
+  text-align: center;
+  margin: 4px 0 0;
+  letter-spacing: 0.3px;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.blink { animation: blink 1s infinite; }
+
+/* Estado: cerca de la esfera */
+.ball-card.is-nearby {
+  border-color: #cc9900 !important;
+  background: #140f00 !important;
+  box-shadow: 0 0 14px rgba(220, 160, 0, 0.4);
+  animation: nearbyPulse 0.8s ease-in-out infinite;
+}
+
+@keyframes nearbyPulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(220,160,0,0.3); }
+  50%       { box-shadow: 0 0 22px rgba(255,200,0,0.6); }
+}
+
+.ball-card.is-nearby .ball-name {
+  color: #ffcc00;
+}
+
+.ball-card.is-nearby .ball-status {
+  color: #ffaa00;
+  font-weight: bold;
+}
+
+/* Botón recolectar */
+.btn-collect {
+  background: linear-gradient(180deg, #ffdd44, #cc8800);
+  color: #1a0e00;
+  border: 1px solid #ffe066;
+  box-shadow: 0 0 12px rgba(255,200,0,0.5);
+  animation: collectGlow 0.8s ease-in-out infinite;
+  font-size: 10px;
+  padding: 6px 10px;
+}
+
+@keyframes collectGlow {
+  0%, 100% { box-shadow: 0 0 8px rgba(255,200,0,0.4); }
+  50%       { box-shadow: 0 0 18px rgba(255,220,0,0.8); }
+}
+
+.btn-collect:hover {
+  background: linear-gradient(180deg, #ffee66, #ddaa00);
+  transform: scale(1.05);
+}
+
+.btn-collect:active {
+  transform: scale(0.97);
+}
+
+/* Header admin */
+.admin-header {
+  border-bottom: 1px solid #1a3a1a;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.admin-label {
+  font-family: 'Courier New', monospace;
+  font-size: 10px;
+  color: #3a7a3a;
+  letter-spacing: 2px;
+}
+
+/* Botón nueva partida */
+.btn-reset {
+  width: 100%;
+  padding: 12px;
+  background: #0a0808;
+  color: #ff4444;
+  border: 1px solid #4a1515;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: all 0.15s;
+}
+
+.btn-reset:hover:not(:disabled) {
+  background: #1a0808;
+  border-color: #aa2020;
+  box-shadow: 0 0 10px rgba(180,0,0,0.3);
+}
+
+.btn-reset:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
