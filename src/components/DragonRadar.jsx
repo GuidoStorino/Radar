@@ -46,20 +46,15 @@ export default function DragonRadar({ userPosition, balls, activeBall }) {
     const visibleBalls = balls.filter(b => b.position && !b.collected)
     if (visibleBalls.length === 0) return []
 
-    const distances = visibleBalls.map(b =>
-      haversineDistance(userPosition.lat, userPosition.lng, b.position.lat, b.position.lng)
-    )
-    const range = getRange(distances)
-
-    // Rango anterior al actual (para interpolar la posición dentro del escalón)
-    const prevRange = RANGE_STEPS[RANGE_STEPS.indexOf(range) - 1] ?? 0
-
-    return visibleBalls.map((ball, i) => {
-      const dist = distances[i]
+    return visibleBalls.map((ball) => {
+      const dist = haversineDistance(userPosition.lat, userPosition.lng, ball.position.lat, ball.position.lng)
       const bear = bearing(userPosition.lat, userPosition.lng, ball.position.lat, ball.position.lng)
-      // El punto ocupa linealmente todo el radio del radar dentro del escalón actual.
-      // Cuando dist == prevRange → ratio 0 (centro), cuando dist == range → ratio 0.97 (borde)
+
+      // Cada esfera tiene su propio rango independiente
+      const range = getRange([dist])
+      const prevRange = RANGE_STEPS[RANGE_STEPS.indexOf(range) - 1] ?? 0
       const ratio = Math.min((dist - prevRange) / (range - prevRange), 0.97)
+
       const dx = ratio * R * Math.sin((bear * Math.PI) / 180)
       const dy = -ratio * R * Math.cos((bear * Math.PI) / 180)
       return {
