@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import './DragonRadar.css'
 
+const MAX_RANGE_M = 8000 // 8 km = borde del radar
+
 function haversineDistance(lat1, lng1, lat2, lng2) {
   const R = 6371000
   const dLat = ((lat2 - lat1) * Math.PI) / 180
@@ -24,20 +26,13 @@ function bearing(lat1, lng1, lat2, lng2) {
   return (Math.atan2(y, x) * 180) / Math.PI
 }
 
-const RANGE_STEPS = [50, 200, 500, 2000, 10000, 50000, Infinity]
-
-function getRange(distances) {
-  const max = Math.max(...distances)
-  return RANGE_STEPS.find(r => max <= r) ?? RANGE_STEPS[RANGE_STEPS.length - 1]
-}
-
 function formatDistance(d) {
   if (d < 1000) return `${Math.round(d)} m`
   return `${(d / 1000).toFixed(1)} km`
 }
 
 export default function DragonRadar({ userPosition, balls, activeBall }) {
-  const R = 120
+  const R = 120  // radio del radar en px (SVG units)
   const CX = 150
   const CY = 150
 
@@ -47,43 +42,49 @@ export default function DragonRadar({ userPosition, balls, activeBall }) {
     if (visibleBalls.length === 0) return []
 
     return visibleBalls.map((ball) => {
-      const dist = haversineDistance(userPosition.lat, userPosition.lng, ball.position.lat, ball.position.lng)
-      const bear = bearing(userPosition.lat, userPosition.lng, ball.position.lat, ball.position.lng)
+      const dist = haversineDistance(
+        userPosition.lat, userPosition.lng,
+        ball.position.lat, ball.position.lng
+      )
+      const bear = bearing(
+        userPosition.lat, userPosition.lng,
+        ball.position.lat, ball.position.lng
+      )
 
-      // Cada esfera tiene su propio rango independiente
-      const range = getRange([dist])
-      const prevRange = RANGE_STEPS[RANGE_STEPS.indexOf(range) - 1] ?? 0
-      const ratio = Math.min((dist - prevRange) / (range - prevRange), 0.97)
+      // Ratio lineal: 0 = centro, 1 = borde (8km)
+      // Si está más lejos de 8km se clava en el borde (ratio = 1)
+      const ratio = Math.min(dist / MAX_RANGE_M, 1)
 
+      // bearing: 0=Norte=arriba, 90=Este=derecha
+      // En SVG: x crece hacia la derecha, y crece hacia abajo
       const dx = ratio * R * Math.sin((bear * Math.PI) / 180)
       const dy = -ratio * R * Math.cos((bear * Math.PI) / 180)
+
       return {
         id: ball.id,
         stars: ball.stars,
         x: CX + dx,
         y: CY + dy,
         dist,
-        range,
         isActive: activeBall?.id === ball.id,
+        outOfRange: dist > MAX_RANGE_M,
       }
     })
   }, [userPosition, balls, activeBall])
 
   const activeDot = ballDots.find(d => d.isActive)
 
-  // Cuadrícula recta: líneas cada 30px, absolutas dentro del SVG
-  const SPACING = 30
-  // Líneas verticales: x desde 0 hasta 300, en pasos de SPACING
+  // Cuadrícula: cada celda = 1km en la escala del radar
+  // R = 120px = 8km → 1km = 15px
+  const KM_PX = R / 8  // 15px por km
   const verticals = []
-  for (let x = 0; x <= 300; x += SPACING) verticals.push(x)
-  // Líneas horizontales: y desde 0 hasta 300, en pasos de SPACING
+  for (let x = 0; x <= 300; x += KM_PX) verticals.push(x)
   const horizontals = []
-  for (let y = 0; y <= 300; y += SPACING) horizontals.push(y)
+  for (let y = 0; y <= 300; y += KM_PX) horizontals.push(y)
 
   return (
     <div className="radar-container">
       <div className="radar-outer-ring">
-        {/* Botón superior (antenna) */}
         <div className="radar-antenna" />
         <div className="radar-inner-frame">
           <svg viewBox="0 0 300 300" width="280" height="280" className="radar-svg">
@@ -91,20 +92,15 @@ export default function DragonRadar({ userPosition, balls, activeBall }) {
               <clipPath id="radarClip">
                 <circle cx={CX} cy={CY} r={R} />
               </clipPath>
-
-              {/* Fondo verde brillante, más claro en el centro-izquierda como en la imagen */}
               <radialGradient id="screenGrad" cx="35%" cy="38%">
                 <stop offset="0%"  stopColor="#55eeaa" />
                 <stop offset="40%" stopColor="#22cc77" />
                 <stop offset="100%" stopColor="#009944" />
               </radialGradient>
-
-              {/* Glare specular */}
               <radialGradient id="glareGrad" cx="30%" cy="25%">
                 <stop offset="0%"  stopColor="white" stopOpacity="0.45" />
                 <stop offset="60%" stopColor="white" stopOpacity="0" />
               </radialGradient>
-
               <filter id="dotGlow">
                 <feGaussianBlur stdDeviation="2.5" result="blur" />
                 <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
@@ -122,7 +118,7 @@ export default function DragonRadar({ userPosition, balls, activeBall }) {
             {/* Fondo verde */}
             <circle cx={CX} cy={CY} r={R} fill="url(#screenGrad)" />
 
-            {/* Cuadrícula recta 90° */}
+            {/* Cuadrícula recta: cada celda = 1km */}
             <g clipPath="url(#radarClip)" opacity="0.6">
               {verticals.map((x, i) => (
                 <line key={`v${i}`} x1={x} y1={0} x2={x} y2={300} stroke="#000" strokeWidth="1.2" />
@@ -132,13 +128,13 @@ export default function DragonRadar({ userPosition, balls, activeBall }) {
               ))}
             </g>
 
-            {/* Borde del círculo (fino, oscuro) */}
+            {/* Borde */}
             <circle cx={CX} cy={CY} r={R} fill="none" stroke="#006633" strokeWidth="1.5" />
 
-            {/* Glare especular arriba-izquierda */}
+            {/* Glare */}
             <circle cx={CX} cy={CY} r={R} fill="url(#glareGrad)" clipPath="url(#radarClip)" />
 
-            {/* Puntos de esferas inactivas */}
+            {/* Esferas inactivas */}
             {ballDots.filter(d => !d.isActive).map(dot => (
               <g key={dot.id} filter="url(#dotGlow)">
                 <circle cx={dot.x} cy={dot.y} r={6} fill="#ffee44" opacity="0.3">
@@ -150,7 +146,7 @@ export default function DragonRadar({ userPosition, balls, activeBall }) {
               </g>
             ))}
 
-            {/* Punto activo (más brillante) */}
+            {/* Esfera activa */}
             {activeDot && (
               <g filter="url(#activeDotGlow)">
                 <circle cx={activeDot.x} cy={activeDot.y} r={9} fill="#ffee00" opacity="0.25">
@@ -164,19 +160,16 @@ export default function DragonRadar({ userPosition, balls, activeBall }) {
               </g>
             )}
 
-            {/* Triángulo rojo del usuario (centro) */}
+            {/* Triángulo rojo = usuario, siempre en el centro */}
             <g filter="url(#userDotGlow)">
-              {/* Halo pulsante */}
               <circle cx={CX} cy={CY} r={8} fill="#ff2200" opacity="0.2">
                 <animate attributeName="r" values="6;10;6" dur="1.5s" repeatCount="indefinite" />
                 <animate attributeName="opacity" values="0.2;0.05;0.2" dur="1.5s" repeatCount="indefinite" />
               </circle>
-              {/* Triángulo sólido apuntando arriba */}
               <polygon
                 points={`${CX},${CY - 7} ${CX - 6},${CY + 5} ${CX + 6},${CY + 5}`}
                 fill="#ff3300"
               />
-              {/* Brillo interno */}
               <polygon
                 points={`${CX},${CY - 4} ${CX - 2.5},${CY + 1} ${CX + 2.5},${CY + 1}`}
                 fill="#ff9977" opacity="0.6"
@@ -195,11 +188,12 @@ export default function DragonRadar({ userPosition, balls, activeBall }) {
             <span className="info-sep">|</span>
             <span className="info-label">DIST</span>
             <span className="info-value">{formatDistance(activeDot.dist)}</span>
-            <span className="info-sep">|</span>
-            <span className="info-label">RANGO</span>
-            <span className="info-value">
-              {activeDot.range === Infinity ? '∞' : formatDistance(activeDot.range)}
-            </span>
+            {activeDot.outOfRange && (
+              <>
+                <span className="info-sep">|</span>
+                <span className="info-label" style={{color:'#ff4444'}}>FUERA DE RANGO</span>
+              </>
+            )}
           </>
         ) : (
           <span className="info-label">
