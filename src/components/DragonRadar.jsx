@@ -76,7 +76,7 @@ export default function DragonRadar({ userPosition, balls, activeBall }) {
 
   // Cuadrícula: cada celda = 1km en la escala del radar
   // R = 120px = 8km → 1km = 15px
-  const KM_PX = R / 5  // 15px por km
+  const KM_PX = R / 4  // 15px por km
   const verticals = []
   for (let x = 0; x <= 300; x += KM_PX) verticals.push(x)
   const horizontals = []
