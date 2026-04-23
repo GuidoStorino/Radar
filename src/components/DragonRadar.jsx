@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import './DragonRadar.css'
 
-const MAX_RANGE_M = 8000 // 8 km = borde del radar
+const MAX_RANGE_M = 2400 // 8 km = borde del radar
 
 function haversineDistance(lat1, lng1, lat2, lng2) {
   const R = 6371000
@@ -76,7 +76,7 @@ export default function DragonRadar({ userPosition, balls, activeBall }) {
 
   // Cuadrícula: cada celda = 1km en la escala del radar
   // R = 120px = 8km → 1km = 15px
-  const KM_PX = R / 8  // 15px por km
+  const KM_PX = R / 5  // 15px por km
   const verticals = []
   for (let x = 0; x <= 300; x += KM_PX) verticals.push(x)
   const horizontals = []
